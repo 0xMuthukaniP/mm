@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+.dev.vars
+.env.local
+.env
+tmp
+dist
+tree
+.vscode
+.nyc_output
+coverage
+
+/volumes/db/data
+
+logs/

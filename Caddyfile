@@ -1,0 +1,56 @@
+# Main website
+{$CADDY_MAIN_DOMAIN} {
+    # Proxy to Next.js app
+    reverse_proxy {$CADDY_NEXTJS_URL}
+    
+    # Enable automatic HTTPS (Let's Encrypt)
+    # tls block is optional for automatic HTTPS
+    
+    # Optional: Add security headers
+    header {
+        # Security headers
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        X-XSS-Protection "1; mode=block"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+    
+    # Optional: Enable compression
+    encode gzip
+    
+    # Log access
+    log {
+        output file /var/log/caddy/{$CADDY_MAIN_DOMAIN}.log
+    }
+}
+
+# Supabase API subdomain
+{$CADDY_SUPABASE_DOMAIN} {
+    # Proxy to Supabase
+    reverse_proxy {$CADDY_SUPABASE_URL}
+    
+    # Enable automatic HTTPS (Let's Encrypt)
+    # tls block is optional for automatic HTTPS
+    
+    # Only add security headers, let Kong handle CORS
+    header {
+        # Security headers
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+    
+    # Optional: Enable compression
+    encode gzip
+    
+    # Log access
+    log {
+        output file /var/log/caddy/{$CADDY_SUPABASE_DOMAIN}.log
+    }
+}
+
+# Optional: Redirect www to non-www (if enabled)
+{$CADDY_WWW_DOMAIN} {
+    redir https://{$CADDY_MAIN_DOMAIN}{uri} permanent
+}

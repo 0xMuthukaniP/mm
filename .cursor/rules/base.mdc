@@ -1,0 +1,80 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Market Maker Project Rules
+
+## Essential
+
+- Always use nvm 23.3.
+- Always use `bun install`, `bun run`, etc. NO `npm install`.
+- Always create new migration instead of editing existing migration file.
+- Always follow existing migration file date sequence rules
+- Always add one english simple commit when Summary.
+
+## Database Practices
+
+- Always check supabase/migration folder to check table schemas when interacting with the database
+- Always avoid direct insertion to supabase postgres
+- Use database functions defined in migrations for complex operations
+- Ensure all tables have appropriate row-level security policies
+- Apply proper indexing for frequently queried columns
+
+## Architecture Guidelines
+
+- Follow the established microservice architecture pattern
+- Maintain clear separation between app, task-scheduler, and task-runner components
+- All communication between services should flow through Supabase
+- Implement task type-specific logic using the handler pattern
+- Use the heartbeat pattern for task runner health monitoring
+
+## Security Requirements
+
+- All user data must have appropriate row-level security policies
+- Private keys must be encrypted using the wallet_key_pair_encrypted approach
+- Sensitive operations must be logged for audit purposes
+- All API endpoints must validate authentication and authorization
+- Never expose private keys in logs or error messages
+- Use the add_wallet_audit_log function for sensitive wallet operations
+
+## Frontend Development
+
+- Utilize React components for UI consistency
+- Follow Next.js patterns for routing and data fetching
+- Use React Query for data fetching and caching
+- Implement real-time updates using Supabase subscriptions
+- Follow the Tailwind CSS styling approach
+
+## Task Management
+
+- Follow the defined task lifecycle (SUBMITTED → IN_PROGRESS → SUCCESS/ERRORED)
+- Implement proper error handling and retry logic
+- Update task progress regularly during execution
+- Store detailed logs with appropriate log levels
+- Respect task priorities and dependencies
+
+## Wallet Management
+
+- Organize wallets into logical groups
+- Implement secure storage using wallet_key_pair_encrypted
+- Use wallet-specific database functions (insert_wallet_with_encrypted_key_pair, update_wallet_key_pair_encrypted, etc.)
+- Use row-level security to isolate user wallet data
+- Never log or expose private keys
+- Always use audit logging for sensitive wallet operations
+
+## Testing and Quality
+
+- Write unit tests for core functionality
+- Test blockchain operations on testnet before production
+- Validate task handlers with integration tests
+- Test error scenarios and edge cases
+- Ensure proper error messages are provided to users
+
+## Performance Considerations
+
+- Optimize database queries for large datasets
+- Implement pagination for lists with many items
+- Use appropriate caching strategies
+- Monitor task runner resource usage
+- Consider blockchain network latency in time-sensitive operations

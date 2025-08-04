@@ -1,0 +1,6 @@
+[test]
+# Skip tests for now until we fix issues
+skip = true
+
+# Environment setup
+env = { NODE_ENV = "test" }

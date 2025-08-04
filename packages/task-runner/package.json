@@ -1,0 +1,23 @@
+{
+    "name": "@stardust-labs/task-runner",
+    "version": "0.1.0",
+    "description": "Task runner for executing scheduled tasks",
+    "main": "dist/index.js",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "typecheck": "tsc --noEmit",
+        "start": "node dist/index.js"
+    },
+    "dependencies": {
+        "@stardust-labs/sdk": "file:../sdk",
+        "@stardust-labs/shared": "file:../shared",
+        "@supabase/supabase-js": "^2.29.0",
+        "dotenv": "^16.3.1"
+    },
+    "devDependencies": {
+        "@types/node": "^20.4.5",
+        "bun-types": "latest",
+        "typescript": "^5.1.6"
+    }
+}

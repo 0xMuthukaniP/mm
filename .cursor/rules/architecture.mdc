@@ -1,0 +1,177 @@
+---
+description: System Architecture Overview
+globs: 
+alwaysApply: false
+---
+# System Architecture Overview
+
+The architecture diagram illustrates the comprehensive structure of the Dust Market Maker system, organized into several key components:
+
+## Deployment Environment
+
+The entire system is deployed in an AWS Frankfurt node environment, providing a stable and scalable infrastructure for the application.
+
+## Key Architectural Components
+
+- Frontend using Next.js v15, Tailwind CSS v4, Shadcn UI, sonner [sonner.tsx](mdc:packages/app/src/components/ui/sonner.tsx)
+- Backend using Solana SDK integration
+- Database using Supabase [setup-supabase.sh](mdc:setup-supabase.sh) [docker-compose.yml](mdc:docker-compose.yml)
+- State machine for async task processing
+- We use `bun` for packages management [README.md](mdc:README.md)
+
+## Best Practices
+
+- Use the state machine pattern for all async blockchain operations
+- Implement proper error handling and retry mechanisms for blockchain transactions
+- Ensure all wallet operations are properly secured and encrypted using wallet_key_pair_encrypted approach
+- Use wallet-specific database functions for all wallet operations
+- Implement audit logging for sensitive wallet operations
+
+## Data Storage Layer
+
+The data storage infrastructure employs:
+
+- **Supabase** as the managed database platform, providing:
+  - Authentication services
+  - Storage capabilities
+  - Real-time API functionality
+  - Edge Functions for serverless execution
+- **PostgreSQL** as the primary database (provided by Supabase)
+
+## Wallet Encryption System
+
+The wallet management system uses secure encryption:
+
+- All wallet keys are stored using the `wallet_key_pair_encrypted` field in the wallets table
+- Database functions enforce security:
+  - `insert_wallet_with_encrypted_key_pair`: Securely adds a wallet
+  - `update_wallet_key_pair_encrypted`: Updates a wallet's encrypted key pair
+  - `get_wallet_with_key_pair`: Retrieves a wallet with its encrypted key pair
+  - `delete_wallet`: Safely deletes a wallet with audit logging
+- All sensitive operations are recorded in the `wallet_audit_logs` table
+- Row-level security ensures users can only access their own wallet data
+
+## Asynchronous Task System
+
+The state machine-based asynchronous processing system includes:
+
+- packages/task-scheduler
+- packages/task-runner
+
+ALL states include:
+
+- SUBMITTED
+- IN_PROGRESS
+- CANCELLED
+- ERRORED
+- SUCCESS
+
+Task and TaskState interface:
+
+```typescript
+type TaskType =
+  | "token-release" // 代币发行
+  | "token-snipe" // 代币狙击
+  | "batch-buy" // 批量买入
+  | "batch-sell" // 批量卖出
+  | "auto-maker" // 自动做市（防夹刷量）
+  | "random-trading" // 随机交易（自动横盘）
+  | "address-gen" // 新地址生成
+  | "auto-transfer" // 自动转账
+  | "sol-transfer" // SOL转账与混淆
+  | "token-transfer" // 代币转账
+  | "script-execution"; // 脚本化自动执行
+
+interface Task {
+  id: number;
+  created_time: number;
+  updated_time: number;
+  status: TaskStatus;
+  type: TaskType;
+  priority: number; // 0-10，高优先级优先处理
+  user_id: string; // 创建任务的用户ID
+  wallet_group_id?: string; // 关联钱包组ID
+  target_token?: string; // 目标代币地址
+
+  // 任务元数据，根据任务类型不同而异
+  metadata: {
+    // 通用字段
+    description?: string; // 任务描述
+    rpc_endpoint?: string; // 使用的RPC节点
+
+    // 特定字段(根据type不同而异)
+    wallets?: string[]; // 使用的钱包列表
+    amount?: number; // 交易金额
+    slippage?: number; // 滑点
+    repeat_count?: number; // 重复次数
+    interval?: number; // 间隔时间(ms)
+    // 其他特定参数...
+  };
+
+  // 任务进度及结果
+  progress?: number; // 0-100的进度百分比
+  result?: {
+    success_count?: number; // 成功操作数量
+    failed_count?: number; // 失败操作数量
+    total_amount?: number; // 总交易金额
+    tx_ids?: string[]; // 交易ID列表
+    // 其他结果数据...
+  };
+
+  error_count?: number; // 错误/重试计数
+  max_retries?: number; // 最大重试次数
+  estimated_completion_time?: number; // 预计完成时间戳
+  dependencies?: number[]; // 依赖的其他任务ID
+
+  // 状态历史
+  states: TaskState[];
+}
+
+// 改进的TaskState
+interface TaskState {
+  timestamp: number; // 状态更新时间戳
+  status: TaskStatus; // 状态
+  executor?: string; // 执行处理的 TaskRunner ID
+
+  // 请求和结果数据
+  req?: Record<string, any>; // 请求数据
+  res?: Record<string, any>; // 本次操作结果
+
+  // 详细日志
+  logs: {
+    level: "debug" | "info" | "warning" | "error";
+    message: string;
+    timestamp: number;
+    context?: Record<string, any>; // 日志上下文信息
+    stack?: string; // 错误堆栈（如适用）
+  }[];
+}
+```
+
+- client:
+  - when a new task submitted from the client, we will create a new task with `SUBMITTED` status in the `tasks` table
+  - when user cancels an `IN_PROGRESS` status task, we will set task status to `CANCELLED`
+- task scheduler:
+  - polls all `SUBMITTED` status task, create a task runner process, assigned it with a task runner id, maintains the process id and task runner id map in the database
+  - polls a `IN_PROGRESS` but no live task runner process (was killed by unexpected reasons), set the task to `ERRORED` status
+  - polls `SUCCESS`, `CANCELLED` and `ERRORED` status with live task runner process, kill the process to release resources
+- task runner: when a new task runner created to handle the task, it first move the task status into `IN_PROGRESS`, then update task status to `IN_PROGRESS` and push new state into TaskState with logs or other metdata information, set task to `SUCCESS` or `ERRORED` according to the result.
+
+## Functional Modules
+
+Core business logic is organized into modules:
+
+- **Token Release Module** for token creation and deployment
+- **Token Trading Module** for trading operations
+- **Transfer Module** for wallet transfers
+- **Wallet Management Module** for wallet operations
+- **Security Management Module** for system security
+
+## Client Features
+
+The user interface offers specialized views:
+
+- **Single Trade Interface** for individual trading operations
+- **Batch Trade Interface** for mass trading operations
+- **Wallet Management Interface** for wallet organization
+- **Transaction Dashboard** for monitoring system activity

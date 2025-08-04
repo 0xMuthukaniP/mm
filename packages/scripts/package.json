@@ -1,0 +1,13 @@
+{
+    "name": "@stardust-labs/scripts",
+    "version": "0.1.0",
+    "description": "Utility scripts for the market maker project",
+    "private": true,
+    "scripts": {
+        "build": "echo 'No build step required for scripts'",
+        "start": "echo 'Scripts package has no standalone start command'"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.39.0"
+    }
+}
